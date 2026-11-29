@@ -128,6 +128,9 @@ class RolesController extends Controller
         $permissions = isset($validated_data['permissions']) ? $validated_data['permissions'] : [];
         $$module_name_singular->syncPermissions($permissions);
 
+        // Update Global Cache Timestamp (consistent with update/destroy)
+        Cache::put('spatie_permissions_last_updated', (string) Str::uuid());
+
         flash("{$$module_name_singular->name} {$module_name_singular} created successfully!")->success()->important();
 
         logUserAccess($module_title.' '.$module_action.' | Id: '.$$module_name_singular->id);
@@ -245,8 +248,10 @@ class RolesController extends Controller
 
         logUserAccess($module_title.' '.$module_action.' | Id: '.$$module_name_singular->id);
 
-        // Update Global Cache Timestamp
-        Cache::put('spatie_permissions_last_updated', now()->timestamp);
+        // Update Global Cache Timestamp.
+        // A UUID (not a whole-second timestamp) guarantees the key suffix changes on
+        // every update, even for two updates within the same second.
+        Cache::put('spatie_permissions_last_updated', (string) Str::uuid());
 
         return redirect("admin/{$module_name}");
     }
@@ -302,8 +307,8 @@ class RolesController extends Controller
 
                 logUserAccess($module_title.' '.$module_action.' | Id: '.$$module_name_singular->id);
 
-                // Update Global Cache Timestamp
-                Cache::put('spatie_permissions_last_updated', now()->timestamp);
+                // Update Global Cache Timestamp (UUID so the suffix always changes).
+                Cache::put('spatie_permissions_last_updated', (string) Str::uuid());
 
                 return redirect()->route("backend.{$module_name}.index");
             }
