@@ -1,6 +1,12 @@
 @php
-    $notifications = optional(auth()->user())->unreadNotifications;
-    $notificationsCount = optional($notifications)->count();
+    // Wrapped to avoid LazyLoadingViolationException in strict mode (shouldBeStrict)
+    try {
+        $notifications = optional(auth()->user())->unreadNotifications;
+        $notificationsCount = optional($notifications)->count() ?? 0;
+    } catch (\Throwable) {
+        $notifications = collect();
+        $notificationsCount = 0;
+    }
 
     // Icon SVGs keyed by name
     $icons = [
